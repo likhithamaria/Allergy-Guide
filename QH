@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queens Harbour — Allergen Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1a1410;--paper:#f5f0e8;--gold:#b8924a;--red:#8b2020;--muted:#6b5f52;--rule:#c8bfad;--green:#2e6b44; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--paper);color:var(--ink);font-family:'Rajdhani',sans-serif;font-weight:400;min-height:100vh;padding:0 0 4rem;}
+  header{text-align:center;padding:2rem 1rem 1.5rem;border-bottom:1px solid var(--rule);background:#fff;}
+  .restaurant-name{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,5vw,2.8rem);font-weight:300;letter-spacing:0.35em;text-transform:uppercase;}
+  .subtitle{font-size:0.7rem;letter-spacing:0.4em;text-transform:uppercase;color:var(--muted);margin-top:0.3rem;}
+  .tag-legend{display:flex;justify-content:center;gap:1.4rem;margin:1rem 0 0;flex-wrap:wrap;}
+  .tag-legend span{font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);}
+  .filter-wrap{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--rule);padding:0.8rem 1rem;}
+  .filter-label{font-size:0.58rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:0.5rem;}
+  .filter-bar{display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;margin-bottom:0.4rem;}
+  .filter-btn{border:1px solid var(--rule);background:transparent;color:var(--muted);font-family:'Rajdhani',sans-serif;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;padding:0.3rem 0.75rem;cursor:pointer;transition:all 0.15s;}
+  .filter-btn:hover,.filter-btn.active{background:var(--gold);border-color:var(--gold);color:#fff;}
+  .search-wrap{padding:0.6rem 1rem 0.2rem;max-width:700px;margin:0 auto;}
+  .search-input{width:100%;padding:0.55rem 1rem 0.55rem 2.2rem;border:1px solid var(--rule);background:#fff;font-family:'Rajdhani',sans-serif;font-size:0.78rem;color:var(--ink);outline:none;transition:border-color 0.15s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a6f60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:0.6rem center;}
+  .search-input:focus{border-color:var(--gold);}
+  .search-input::placeholder{color:var(--muted);}
+  .no-results{text-align:center;font-size:0.75rem;color:var(--muted);padding:2.5rem 1rem;font-style:italic;display:none;}
+  .result-count{text-align:center;font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:0.4rem 1rem 0;}
+  #countNum{color:var(--ink);font-weight:600;}
+  .search-highlight{background:#fef3c7;border-radius:2px;}
+  .content{padding:0 1rem;max-width:700px;margin:0 auto;}
+  .section-label{font-size:0.6rem;letter-spacing:0.45em;text-transform:uppercase;color:var(--gold);margin:2rem 0 0.7rem;display:flex;align-items:center;gap:0.8rem;}
+  .section-label::before,.section-label::after{content:'';flex:1;height:1px;background:var(--rule);}
+  .section-label.hidden{display:none;}
+  .dish-grid{display:grid;gap:0.45rem;}
+  .dish-card{background:#fff;border:1px solid var(--rule);padding:0.85rem 1rem;display:grid;grid-template-columns:1fr auto;gap:0.4rem;align-items:start;position:relative;overflow:hidden;cursor:pointer;transition:border-color 0.15s;}
+  .dish-card:hover{border-color:var(--gold);}
+  .dish-card.hidden{display:none;}
+  .dish-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+  .dish-card.is-new::before{background:var(--gold);}
+  .dish-card.is-modified::before{background:var(--muted);}
+  .dish-card.is-seasonal::before{background:var(--green);}
+  .dish-card.is-staple::before{background:var(--rule);}
+  .dish-name{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:600;color:var(--ink);line-height:1.2;}
+  .dish-meta{display:flex;align-items:center;gap:0.4rem;margin-top:0.15rem;flex-wrap:wrap;}
+  .status-badge{font-size:0.52rem;letter-spacing:0.18em;text-transform:uppercase;padding:0.1rem 0.4rem;font-weight:600;}
+  .badge-new{background:#f5ecd8;color:var(--gold);}
+  .badge-modified{background:#ede8e0;color:var(--muted);}
+  .badge-seasonal{background:#e8f0e5;color:var(--green);}
+  .badge-renamed{background:#ede9fe;color:#4c1d95;}
+  .dish-note{font-size:0.6rem;color:var(--muted);}
+  .expand-hint{font-size:0.55rem;color:var(--muted);margin-top:0.15rem;letter-spacing:0.03em;}
+  .dish-card.open .expand-hint{display:none;}
+  .ingredients-row{display:none;grid-column:1/-1;margin-top:0.5rem;padding-top:0.5rem;border-top:1px dashed var(--rule);}
+  .dish-card.open .ingredients-row{display:block;}
+  .ingredients-label{font-size:0.55rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted);margin-bottom:0.25rem;}
+  .ingredients-text{font-size:0.78rem;color:var(--ink);line-height:1.65;}
+  .allergen-chips{display:flex;flex-wrap:wrap;gap:0.28rem;justify-content:flex-end;max-width:170px;}
+  .chip{font-size:0.58rem;letter-spacing:0.08em;text-transform:uppercase;padding:0.12rem 0.4rem;border-radius:2px;font-weight:600;white-space:nowrap;}
+  .chip-celiac{background:#fee2e2;color:#991b1b;}
+  .chip-dairy{background:#fef3c7;color:#92400e;}
+  .chip-egg{background:#fef9c3;color:#713f12;}
+  .chip-fish{background:#dbeafe;color:#1e40af;}
+  .chip-shellfish{background:#ede9fe;color:#4c1d95;}
+  .chip-soy{background:#d1fae5;color:#065f46;}
+  .chip-sesame{background:#fce7f3;color:#831843;}
+  .chip-nut{background:#fff7ed;color:#9a3412;}
+  .chip-veg{background:#ecfdf5;color:#065f46;}
+  .chip-cc{background:#f1f5f9;color:#475569;font-style:italic;}
+  .cc-note{text-align:center;font-size:0.6rem;letter-spacing:0.12em;color:var(--muted);margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);}
+  .vg-icon,.vc-icon{display:inline-block;width:14px;height:14px;border-radius:2px;font-size:0.5rem;font-weight:700;text-align:center;line-height:14px;margin-left:3px;}
+  .vg-icon{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+  .vc-icon{background:#f0fdf4;color:#166534;border:1px solid #86efac;}
+  @media(max-width:480px){.dish-card{grid-template-columns:1fr;}.allergen-chips{justify-content:flex-start;max-width:100%;margin-top:0.4rem;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="restaurant-name">Queens Harbour</div>
+  <div class="subtitle">Live Menu — Cross-Referenced Summer 2026 · Allergen Reference</div>
+  <div class="tag-legend">
+    <span style="color:var(--gold)">★ New</span>
+    <span>◆ Modified</span>
+    <span style="color:#4c1d95">↷ Renamed</span>
+    <span style="color:var(--green)">⊙ Seasonal</span>
+    <span style="color:var(--red)">CC = Cross-Contact</span>
+    <span><span class="vg-icon">V</span> Veg &nbsp;<span class="vc-icon">GC</span> GC</span>
+  </div>
+</header>
+
+<div class="filter-wrap">
+  <div class="filter-label">Filter by allergen</div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterAll(this)">All</button>
+    <button class="filter-btn" onclick="filterAllergen('celiac',this)">Gluten / Celiac</button>
+    <button class="filter-btn" onclick="filterAllergen('dairy',this)">Dairy</button>
+    <button class="filter-btn" onclick="filterAllergen('egg',this)">Egg</button>
+    <button class="filter-btn" onclick="filterAllergen('fish',this)">Fish</button>
+    <button class="filter-btn" onclick="filterAllergen('shellfish',this)">Shellfish</button>
+    <button class="filter-btn" onclick="filterAllergen('soy',this)">Soy</button>
+    <button class="filter-btn" onclick="filterAllergen('sesame',this)">Sesame</button>
+    <button class="filter-btn" onclick="filterAllergen('nut',this)">Nuts</button>
+    <button class="filter-btn" onclick="filterAllergen('veg',this)">Vegetarian</button>
+  </div>
+</div>
+<div class="search-wrap">
+  <input class="search-input" id="searchInput" type="text" placeholder="Search dishes, ingredients, notes…" oninput="applyFilters()" autocomplete="off" autocorrect="off" spellcheck="false">
+</div>
+<div class="result-count"><span id="countNum">—</span> dishes shown &nbsp;·&nbsp; <span style="font-size:0.58rem;color:var(--muted);">Tap any dish to see ingredients</span></div>
+<div class="no-results" id="noResults">No dishes match your search.</div>
+
+<div class="content">
+
+<!-- ═══ START & SHARE ═══ -->
+<div class="section-label" id="sec-start">Start &amp; Share</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-new" data-allergens="celiac soy sesame fish" onclick="toggleCard(this)">
+    <div><div class="dish-name">Sushi Tacos</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="dish-note">replaces Beef Carpaccio</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-fish">Fish</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Crispy nori, sushi rice, truffle chili aioli, yuzu serrano, white sesame · Salmon or Tuna 2pcs</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="soy celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Scorpion Wings</div><div class="dish-meta"><span class="dish-note">48hr salt-brined</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-soy">Soy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">48-hour salt-brined wings. Choice of: Chili Lime Dry Rub or Hot Caesar</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Warm Pita &amp; Olives</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Whipped feta, sumac, peperoncini, Mediterranean olives, EVOO, puffed pita</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="dairy nut sesame celiac egg veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Whipped Feta Carrots</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="vg-icon">V</span><span class="dish-note">pita now included</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-nut">Nuts</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-cc">Egg CC</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Za'atar roasted carrots, crushed pecans, pomegranate molasses, mint, served with our famous puffed pita</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Black Truffle Arancini</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Arborio rice, mushrooms, parmesan</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Wagyu Sliders</div><div class="dish-meta"><span class="dish-note">add 4th +$8</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Wagyu beef, tequila reposado lime aioli, arugula, caramelized onions, brioche bun</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy egg veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Truffle Umami Fries</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Fries, parmesan, black garlic aioli</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac soy egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Wagyu Beef Gyoza</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Wagyu beef gyoza, gochujang aioli, cilantro microgreens, yuzu ponzu</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy egg soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Sake Fried Chicken</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Crispy thighs, garlic, ginger, cornichons, yuzu ranch, smoky paprika dust. (Sake-marinated)</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac nut sesame veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Dips of the Mediterranean</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-nut">Nuts</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Hummus, labneh, muhammara, EVOO, za'atar, served with puffed pita</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac shellfish" onclick="toggleCard(this)">
+    <div><div class="dish-name">Kalamari</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-shellfish">Shellfish</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Asahi-battered kalamari and haddock, Japanese purple sweet potato, charred lemon, yuzu tartar</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="celiac dairy sesame shellfish" onclick="toggleCard(this)">
+    <div><div class="dish-name">Lamb &amp; Beef Kofta</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">labneh added · pita included</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-cc">Shellfish CC</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Lamb & beef kofta, muhammara, labneh, crispy chickpeas, maple tahini, puffed pita</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ LEAF & GREEN ═══ -->
+<div class="section-label" id="sec-salads">Leaf &amp; Green</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-new" data-allergens="dairy veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Watermelon &amp; Peach</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Greens, cucumber, grilled watermelon, lush peaches, feta, kalamata olives, pumpkin seeds, lemon vinaigrette, balsamic</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Greek Village Salad</div><div class="dish-meta"><span class="vg-icon">V</span><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Feta brick, cucumber, red onion, green peppers, kalamata olives, heirloom tomatoes, mint & oregano, EVOO. Add puffed pita +$4</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy nut sesame veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Harbour Salad</div><div class="dish-meta"><span class="vg-icon">V</span><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-nut">Nuts</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Lacinato kale, spinach, muscat grapes, pickled onion, pistachio, pomegranate, espresso cheese, maple tahini, balsamic</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="sesame veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Mediterranean Bowl</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-sesame">Sesame</span><span class="chip chip-veg">Vegetarian</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Tabbouleh, hummus, crispy chickpeas, pickled cabbage, kalamata olives, avocado, cherry tomato, cucumber, maple tahini. Add falafel +$5</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="sesame soy veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Nami Poke Bowl</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-sesame">Sesame</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Fried rice, cucumber, edamame, mango, wakame, pickled ginger, avocado, radish, furikake, wasabi aioli & spicy aioli. Add ahi tuna +$9 | miso-glazed tofu +$5</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="dairy egg celiac sesame soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Miso Caesar Salad</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">brioche croutons · thick-cut pork belly</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Artisan romaine, brioche croutons, thick-cut pork belly, shiro miso dressing, parmesan</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ WATER & EARTH ═══ -->
+<div class="section-label" id="sec-water">Water &amp; Earth</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Lemon Toum Roasted Chicken</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Ras al hanout 24hr marinated chicken, garlic toum, hummus, tabbouleh & za'atar roasted potatoes</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish" onclick="toggleCard(this)">
+    <div><div class="dish-name">Chimichurri Sea Bass</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Grilled whole & butterflied seabass, piquillo pepper chermoula chimichurri, grilled zucchini & aubergine</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Miso Black Cod</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Buttery cod, shiitake rice cake, bok choy, king oyster mushrooms, torched miso glaze</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Steak Frites</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">8oz picanha sirloin, fries, black garlic compound butter & aioli, rocket salad</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac soy shellfish egg sesame" onclick="toggleCard(this)">
+    <div><div class="dish-name">Steak &amp; Sushi</div><div class="dish-meta"><span class="dish-note">sub Salmon &amp; Flame Roll +$4</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">6oz flat iron, umami-rich wafu sauce, Papi Shrimp Tempura Roll. Sub Salmon & the Flame Roll +$4</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="dairy egg shellfish" onclick="toggleCard(this)">
+    <div><div class="dish-name">King's Ribeye</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="vc-icon">GC</span><span class="dish-note">15oz · replaces old Ribeye</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-cc">Shellfish CC</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">15oz ribeye, truffle fingerling potatoes, chili garlic broccolini, chimichurri, miso peppercorn, black garlic compound butter. No sundried tomato tapenade.</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="dairy celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">New York Strip</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-cc">Gluten CC</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">13oz NY striploin, chili garlic broccolini, black garlic compound butter, mashed potatoes</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ BETWEEN BREAD ═══ -->
+<div class="section-label" id="sec-bread">Between Bread</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-staple" data-allergens="celiac dairy egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Harbour Burger</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Chuck & brisket patty, magic sauce, lettuce, farmers pickles, tomato, red onion, brioche. Add bacon +$3 | cheddar +$3</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Harissa Chicken Club</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Tunisian harissa breast, roasted red pepper, arugula, tomato, avocado, harissa aioli, on puffed pita</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="celiac soy egg sesame dairy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Midnight Fried Chicken</div><div class="dish-meta"><span class="status-badge badge-renamed">Renamed</span><span class="dish-note">was Tokyo Fried Chicken · same dish</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-egg">Egg</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-dairy">Dairy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">24-hour sake-marinated thigh, tempura, pickled cucumber, kimchi slaw, gochujang aioli, brioche</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac dairy egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Wagyu Ibérico Burger</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Wagyu ibérico blend, arugula, gruyère cheese, soy maple pork belly, black garlic aioli, caramelized onions, truffle fries</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ PASTA ═══ -->
+<div class="section-label" id="sec-pasta">Pasta</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Spicy Rigatoni Alla Vodka</div><div class="dish-meta"><span class="vg-icon">V</span><span class="dish-note">contains alcohol</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Rigatoni, homemade alla vodka sauce, parmesan, chillies. Contains alcohol — cannot be made without it.</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac egg soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Miso Carbonara</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-egg">Egg</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Linguine, pancetta, mushrooms, toasted black pepper, parmesan, quail egg yolk, rich miso cream sauce</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="dairy celiac egg shellfish" onclick="toggleCard(this)">
+    <div><div class="dish-name">Pesto Riviera</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="dish-note">replaces Pesto Gemelli Rosso</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-egg">Egg</span><span class="chip chip-cc">Shellfish CC</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Orecchiette, basil pesto, cherry tomatoes, sundried tomatoes, stracciatella, EVOO, pumpkin seeds, fennel sausage, fried shiso</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Truffle Mushroom Ravioli</div><div class="dish-meta"><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Stuffed with portobello, white truffle oil, parmesan, nutty truffle cream sauce</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="celiac shellfish dairy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Black Tiger "Fettuccine"</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-dairy">Dairy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Black tiger shrimp, bay scallops, spicy nduja, soleggiati tomatoes, squid ink & saffron wavy fettuccine, bold aromatic fiery tomato sauce</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ SUSHI ROLLS ═══ -->
+<div class="section-label" id="sec-rolls">Sushi Rolls</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-modified" data-allergens="fish egg celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Spicy Tuna</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">updated ingredients</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Crab, avocado, cucumber, serrano, spicy aioli, bubu arare</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">The Miami</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Salmon, tuna, crab, avocado, mango, yuzu aioli, bubu arare</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Blazed Garden</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="vg-icon">V</span><span class="dish-note">replaces Avocado Cucumber</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-celiac">Gluten</span><span class="chip chip-veg">Vegan</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Asparagus, avocado, smashed yam, yuzu cucumber, balsamic, garlic aioli, masago arare</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish egg celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">7 Seas Rainbow</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Salmon, tuna, hamachi, avocado, albacore tuna, shrimp tempura, yuzu tobiko, yuzu soy glaze</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="shellfish egg celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Papi Shrimp Tempura</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Jumbo shrimp, asparagus, avocado, cucumber, soy glaze, spicy umami mayo</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Queens Crispy Sushi</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Tuna tartare, crispy golden rice, jalapeño, soy glaze. 5 pieces.</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="fish shellfish egg celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">El Chapo Roll</div><div class="dish-meta"><span class="status-badge badge-new">New</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Shrimp tempura, avocado, torched unagi, pico de gallo, spicy mayo, chipotle</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish sesame celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Salmon &amp; The Flame</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-sesame">Sesame</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Torched salmon, crab, cucumber, avocado, serrano pepper, spicy umami mayo, sesame chili, unagi sauce</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="fish shellfish dairy egg celiac soy sesame" onclick="toggleCard(this)">
+    <div><div class="dish-name">Tokyo Drift</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="dish-note">heavy allergens</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Avocado, crab, Hokkaido scallop, yuzu serrano, arugula pesto aioli, red tobiko, black pepper</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ RAW ═══ -->
+<div class="section-label" id="sec-raw">Raw</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-staple" data-allergens="fish soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Salmon Tataki</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Truffle ponzu, apple chili relish, crispy quinoa, lotus chips</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Hamachi Crudo</div><div class="dish-meta"><span class="vc-icon">GC</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Jalapeño, bubu arare, cilantro oil, yuzu ponzu, avocado coulis</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="fish soy celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Sakana Ceviche</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="dish-note">replaces Tuna Stack · was "Queens Ceviche" in training docs</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-soy">Soy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Chef's sashimi, cucumber, cherry tomato, grapes, red radish, mango, green chili, yuzu, crispy nori chips</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ SASHIMI ═══ -->
+<div class="section-label" id="sec-sashimi">Sashimi — 3pc each</div>
+<div class="dish-grid">
+  <div class="dish-card is-staple" data-allergens="fish" onclick="toggleCard(this)"><div><div class="dish-name">Salmon</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Salmon — 3 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish" onclick="toggleCard(this)"><div><div class="dish-name">Albacore Tuna</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Albacore tuna — 3 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish" onclick="toggleCard(this)"><div><div class="dish-name">Hamachi</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Hamachi (yellowtail) — 3 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish" onclick="toggleCard(this)"><div><div class="dish-name">Bluefin Tuna</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Bluefin tuna — 3 pieces</div></div></div>
+  <div class="dish-card is-new" data-allergens="shellfish" onclick="toggleCard(this)"><div><div class="dish-name">Hokkaido Scallop</div><div class="dish-meta"><span class="status-badge badge-new">New</span></div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-shellfish">Shellfish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Hokkaido scallop — 3 pieces</div></div></div>
+</div>
+
+<!-- ═══ NIGIRI ═══ -->
+<div class="section-label" id="sec-nigiri">Nigiri — 2pc each</div>
+<div class="dish-grid">
+  <div class="dish-card is-staple" data-allergens="fish celiac" onclick="toggleCard(this)"><div><div class="dish-name">Salmon</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-celiac">Gluten</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Salmon, sushi rice — 2 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish celiac" onclick="toggleCard(this)"><div><div class="dish-name">Albacore Tuna</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-celiac">Gluten</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Albacore tuna, sushi rice — 2 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish celiac" onclick="toggleCard(this)"><div><div class="dish-name">Hamachi</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-celiac">Gluten</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Hamachi (yellowtail), sushi rice — 2 pieces</div></div></div>
+  <div class="dish-card is-staple" data-allergens="fish celiac" onclick="toggleCard(this)"><div><div class="dish-name">Bluefin Tuna</div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-celiac">Gluten</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Bluefin tuna, sushi rice — 2 pieces</div></div></div>
+  <div class="dish-card is-new" data-allergens="shellfish celiac" onclick="toggleCard(this)"><div><div class="dish-name">Hokkaido Scallop</div><div class="dish-meta"><span class="status-badge badge-new">New</span></div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-celiac">Gluten</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Hokkaido scallop, sushi rice — 2 pieces</div></div></div>
+</div>
+
+<!-- ═══ OYSTERS ═══ -->
+<div class="section-label" id="sec-oysters">Oysters</div>
+<div class="dish-grid">
+  <div class="dish-card is-staple" data-allergens="shellfish" onclick="toggleCard(this)"><div><div class="dish-name">PEI Malpeque</div><div class="dish-meta"><span class="dish-note">half dozen</span></div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-shellfish">Shellfish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">6 PEI Malpeque oysters, red wine mignonette, horseradish, lemon, tabasco. Shucked to order.</div></div></div>
+  <div class="dish-card is-staple" data-allergens="shellfish" onclick="toggleCard(this)"><div><div class="dish-name">Pickle Point</div><div class="dish-meta"><span class="dish-note">half dozen / fisherman's dozen (13)</span></div><div class="expand-hint">Tap for ingredients</div></div><div class="allergen-chips"><span class="chip chip-shellfish">Shellfish</span></div><div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Pickle Point oysters, red wine mignonette, horseradish, lemon, tabasco. Shucked to order.</div></div></div>
+</div>
+
+<!-- ═══ PLATTERS & TOWERS ═══ -->
+<div class="section-label" id="sec-platters">Platters &amp; Towers</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-modified" data-allergens="fish shellfish soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Sashimi Platter</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">16pc · chef's selection</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">16pcs chef's sashimi — salmon, hamachi, albacore tuna, bluefin tuna</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish egg celiac soy" onclick="toggleCard(this)">
+    <div><div class="dish-name">Sushi Platter</div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Chef's assorted nigiri 8pcs, Spicy Tuna Roll, Papi Shrimp Tempura Roll, Miami Roll. No substitutions.</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="fish shellfish dairy egg celiac soy sesame" onclick="toggleCard(this)">
+    <div><div class="dish-name">F*ck You Platter</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">Blazed Garden in · Avo Cuke out · 15oz ribeye</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span><span class="chip chip-soy">Soy</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Miami Roll, Papi Shrimp Tempura Roll, Blazed Garden Roll, Queens Crispy Sushi, 15oz ribeye, 6oz flat iron, chilli garlic broccolini, truffle fries</div></div>
+  </div>
+
+  <div class="dish-card is-modified" data-allergens="fish shellfish dairy egg celiac soy sesame" onclick="toggleCard(this)">
+    <div><div class="dish-name">OG Platter</div><div class="dish-meta"><span class="status-badge badge-modified">Modified</span><span class="dish-note">NY Striploin swap · Ribeye out</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-dairy">Dairy</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Wagyu sliders, kalamari, 13oz NY striploin, 8oz picanha, chilli garlic broccolini, raviolini mac & cheese, yuzu tartar, black garlic butter, charred lemon</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish egg soy sesame celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Duchess Seafood Tower</div><div class="dish-meta"><span class="dish-note">caviar add-on $140</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-soy">Soy</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Salmon tataki, hamachi crudo, jumbo shrimp, tuna stack, dozen PEI oysters, 6pcs chef's nigiri. Caviar add-on: Kaluga Imperial +$140</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="fish shellfish egg soy sesame celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">The Whole Damn Harbour</div><div class="dish-meta"><span class="dish-note">+ whole lobster · caviar add-on $140</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-fish">Fish</span><span class="chip chip-shellfish">Shellfish</span><span class="chip chip-egg">Egg</span><span class="chip chip-soy">Soy</span><span class="chip chip-sesame">Sesame</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Whole lobster, salmon tataki, hamachi crudo, 4pcs jumbo shrimp, dozen PEI oysters, tuna stack, 6pcs chef's nigiri. Caviar add-on: Kaluga Imperial +$140 (while supplies last)</div></div>
+  </div>
+
+</div>
+
+<!-- ═══ DESSERTS ═══ -->
+<div class="section-label" id="sec-desserts">Desserts</div>
+<div class="dish-grid">
+
+  <div class="dish-card is-seasonal" data-allergens="dairy egg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Crème Brûlée</div><div class="dish-meta"><span class="status-badge badge-seasonal">Chef's Flavour</span><span class="dish-note">ask for today's expression</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Chef's seasonal flavour — ask your server for today's expression. Cream, egg yolks, sugar, seasonal flavouring.</div></div>
+  </div>
+
+  <div class="dish-card is-staple" data-allergens="dairy egg nut celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Tirami-Stachio</div><div class="dish-meta"></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-nut">Nuts</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Pistachio tiramisu — mascarpone, brandy, espresso, pistachio cream. Contains alcohol.</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="dairy egg nut celiac" onclick="toggleCard(this)">
+    <div><div class="dish-name">Ferrero Rocher Cheesecake</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="dish-note" style="color:var(--red)">may contain everything</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-nut">Nuts</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Dipped in Ferrero Rocher glaze, praline mousse. May contain all allergens — always flag for allergic guests.</div></div>
+  </div>
+
+  <div class="dish-card is-new" data-allergens="dairy egg celiac veg" onclick="toggleCard(this)">
+    <div><div class="dish-name">Mango &amp; Coconut Mille-Feuille</div><div class="dish-meta"><span class="status-badge badge-new">New</span><span class="vg-icon">V</span></div><div class="expand-hint">Tap for ingredients</div></div>
+    <div class="allergen-chips"><span class="chip chip-dairy">Dairy</span><span class="chip chip-egg">Egg</span><span class="chip chip-celiac">Gluten</span></div>
+    <div class="ingredients-row"><div class="ingredients-label">Ingredients</div><div class="ingredients-text">Flaky layered puff pastry, vanilla gelato & crumble</div></div>
+  </div>
+
+</div>
+
+</div>
+
+<script>
+  const SECTIONS=['sec-start','sec-salads','sec-water','sec-bread','sec-pasta','sec-rolls','sec-raw','sec-sashimi','sec-nigiri','sec-oysters','sec-platters','sec-desserts'];
+  let currentFilter='all';
+  let searchTerm='';
+
+  function updateCount(){
+    const n = document.querySelectorAll('.dish-card:not(.hidden)').length;
+    document.getElementById('countNum').textContent = n;
+    document.getElementById('noResults').style.display = n === 0 ? 'block' : 'none';
+  }
+
+  function hideEmptySections(){
+    SECTIONS.forEach(id=>{
+      const label=document.getElementById(id);
+      if(!label)return;
+      let next=label.nextElementSibling;
+      while(next&&!next.classList.contains('dish-grid'))next=next.nextElementSibling;
+      if(!next)return;
+      label.classList.toggle('hidden',next.querySelectorAll('.dish-card:not(.hidden)').length===0);
+    });
+  }
+
+  function highlight(text, term) {
+    if (!term) return text;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return text.replace(new RegExp(`(${escaped})`, 'gi'), '<span class="search-highlight">$1</span>');
+  }
+
+  function clearHighlights() {
+    document.querySelectorAll('.search-highlight').forEach(el => {
+      el.replaceWith(document.createTextNode(el.textContent));
+    });
+    // merge adjacent text nodes
+    document.querySelectorAll('.dish-name,.ingredients-text,.dish-note').forEach(el => el.normalize());
+  }
+
+  function applyHighlights(term) {
+    if (!term) return;
+    document.querySelectorAll('.dish-card:not(.hidden)').forEach(card => {
+      ['.dish-name', '.ingredients-text', '.dish-note'].forEach(sel => {
+        const el = card.querySelector(sel);
+        if (!el) return;
+        el.innerHTML = highlight(el.textContent, term);
+      });
+    });
+  }
+
+  function applyFilters(){
+    searchTerm = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    clearHighlights();
+    document.querySelectorAll('.dish-card').forEach(card=>{
+      const allergens = card.dataset.allergens || '';
+      let show = true;
+      if(currentFilter !== 'all' && !allergens.includes(currentFilter)) show = false;
+      if(show && searchTerm) {
+        const name = card.querySelector('.dish-name')?.textContent.toLowerCase() || '';
+        const ingredients = card.querySelector('.ingredients-text')?.textContent.toLowerCase() || '';
+        const note = card.querySelector('.dish-note')?.textContent.toLowerCase() || '';
+        if (!name.includes(searchTerm) && !ingredients.includes(searchTerm) && !note.includes(searchTerm)) show = false;
+      }
+      card.classList.toggle('hidden', !show);
+      if (show && searchTerm) card.classList.add('open');
+    });
+    hideEmptySections();
+    updateCount();
+    if (searchTerm) applyHighlights(searchTerm);
+  }
+
+  function filterAll(btn){
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');currentFilter='all';applyFilters();
+  }
+
+  function filterAllergen(allergen,btn){
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');currentFilter=allergen;applyFilters();
+  }
+
+  function toggleCard(card){card.classList.toggle('open');}
+
+  updateCount();
+</script>
+</body>
+</html>
